@@ -109,4 +109,12 @@ def enumerate_apos_live() -> list[APORecord]:
 
 
 def audit_audio_apos() -> list[Finding]:
+    # NOTE: enumerate_apos_live() is a scaffold. It reads device names but does NOT
+    # yet parse FxProperties to extract real APO DLL paths and vendors — so analyze_apos()
+    # cannot match against _THIRD_PARTY_VENDORS in production. This module is effectively
+    # a no-op against the live system today; third-party audio vendors like Nahimic, Dolby,
+    # and Lenovo Smart Audio are still surfaced via driver_inventory.py because they install
+    # signed kernel drivers visible to pnputil. Completing the FxProperties walk is a
+    # follow-up task; until then unit-test coverage of analyze_apos() stands as the
+    # contract for what the analyzer will do once live data is wired in.
     return analyze_apos(enumerate_apos_live())

@@ -4,8 +4,7 @@ import logging
 import re
 import subprocess
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
-from typing import Iterable
+from datetime import date
 
 from report.finding import Finding, Severity
 
@@ -79,7 +78,7 @@ def parse_pnputil_text(text: str) -> list[DriverRecord]:
 
 
 def age_severity(d: date, *, today: date | None = None) -> Severity:
-    """Severity from driver age, per spec: <12mo INFO, 12-23mo LOW, >=24mo MED."""
+    """Severity from driver age, per spec: <18mo INFO, 18-23mo LOW, >=24mo MED."""
     today = today or date.today()
     months_old = (today.year - d.year) * 12 + (today.month - d.month)
     if months_old >= 24:
@@ -89,11 +88,28 @@ def age_severity(d: date, *, today: date | None = None) -> Severity:
     return "INFO"
 
 
+def _dedupe_drivers(records: list["DriverRecord"]) -> list["DriverRecord"]:
+    """Keep only the newest copy per (original_name, provider).
+
+    Windows driver store often holds multiple staged copies of the same .inf
+    (e.g. hdxlvsst.inf 2023-09, 2023-12, 2024-05). Each would produce its
+    own finding, polluting the report. The newest copy is the one currently
+    bound — that's what callers care about.
+    """
+    best: dict[tuple[str, str], "DriverRecord"] = {}
+    for d in records:
+        key = (d.original_name.lower(), d.provider.lower())
+        prev = best.get(key)
+        if prev is None or d.driver_date > prev.driver_date:
+            best[key] = d
+    return list(best.values())
+
+
 def findings_from_pnputil_text(text: str, *, today: date | None = None) -> list[Finding]:
     """Return findings only for AV-class drivers that are stale or unsigned."""
     today = today or date.today()
     out: list[Finding] = []
-    for d in parse_pnputil_text(text):
+    for d in _dedupe_drivers(parse_pnputil_text(text)):
         if d.class_guid not in _AV_CLASS_GUIDS:
             continue
 

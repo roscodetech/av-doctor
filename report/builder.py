@@ -36,9 +36,12 @@ def build_report(
         out.append("No findings — system clean against current checks.")
         out.append("")
     else:
-        for i, f in enumerate(ranked, 1):
+        TLDR_CAP = 10
+        for i, f in enumerate(ranked[:TLDR_CAP], 1):
             emoji = _SEV_EMOJI[f.severity]
             out.append(f"{i}. {emoji} {f.severity:<5} {f.title}")
+        if len(ranked) > TLDR_CAP:
+            out.append(f"_(+{len(ranked) - TLDR_CAP} more — see Evidence section)_")
         out.append("")
 
     out.append("## Evidence")
@@ -61,9 +64,20 @@ def build_report(
         out.append("_No remediations — no findings._")
         out.append("")
     else:
-        for i, f in enumerate(ranked, 1):
-            rem = get_remediation(f.remediation_id)
-            out.append(f"### {i}. {rem.title}  *(risk: {rem.risk})*")
+        # Dedupe by remediation_id, preserving order of first appearance, and
+        # count how many findings each remediation addresses. Avoids 20× identical blocks.
+        seen: dict[str, int] = {}
+        order: list[str] = []
+        for f in ranked:
+            if f.remediation_id not in seen:
+                seen[f.remediation_id] = 0
+                order.append(f.remediation_id)
+            seen[f.remediation_id] += 1
+        for i, rid in enumerate(order, 1):
+            rem = get_remediation(rid)
+            n = seen[rid]
+            count_suffix = f"  *(addresses {n} findings)*" if n > 1 else ""
+            out.append(f"### {i}. {rem.title}  *(risk: {rem.risk})*{count_suffix}")
             out.append(rem.explanation)
             out.append("")
             out.append("Commands:")
