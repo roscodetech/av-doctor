@@ -1,0 +1,33 @@
+Microsoft PnP Utility
+
+Published Name:     oem45.inf
+Original Name:      netwtw14.inf
+Provider Name:      Intel
+Class Name:         Net
+Class GUID:         {4d36e972-e325-11ce-bfc1-08002be10318}
+Driver Version:     08/12/2024 22.180.0.4
+Signer Name:        Microsoft Windows Hardware Compatibility Publisher
+
+Published Name:     oem67.inf
+Original Name:      hdaudio.inf
+Provider Name:      Realtek
+Class Name:         MEDIA
+Class GUID:         {4d36e96c-e325-11ce-bfc1-08002be10318}
+Driver Version:     03/14/2022 6.0.9311.1
+Signer Name:        Microsoft Windows Hardware Compatibility Publisher
+
+Published Name:     oem12.inf
+Original Name:      lenovocam.inf
+Provider Name:      Lenovo
+Class Name:         Image
+Class GUID:         {ca3e7ab9-b4c3-4ae6-8251-579ef933890f}
+Driver Version:     11/02/2023 5.4.1.0
+Signer Name:        Microsoft Windows Hardware Compatibility Publisher
+
+Published Name:     oem89.inf
+Original Name:      somerando.inf
+Provider Name:      RandomVendor
+Class Name:         MEDIA
+Class GUID:         {4d36e96c-e325-11ce-bfc1-08002be10318}
+Driver Version:     06/01/2019 1.0.0.0
+Signer Name: 
