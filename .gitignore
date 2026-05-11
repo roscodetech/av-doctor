@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+traces/*.etl
+traces/*.csv
+reports/*.md
+!traces/.gitkeep
+!reports/.gitkeep
