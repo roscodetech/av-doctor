@@ -8,12 +8,23 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
+# Default ETW buffers are far too small for Latency+DISPATCHER with -stackwalk
+# Profile: on a busy machine the logger drops thousands of events ("Events
+# were lost in this trace") before the 60s capture even finishes, and xperf
+# -a then refuses to trust the data. Sizing these up avoids the drop.
+BUFFER_SIZE_KB = 1024
+MIN_BUFFERS = 128
+MAX_BUFFERS = 512
+
 
 def build_capture_command(*, xperf: Path, output_etl: Path) -> list[str]:
     return [
         str(xperf),
         "-on", "Latency+DISPATCHER",
         "-stackwalk", "Profile",
+        "-BufferSize", str(BUFFER_SIZE_KB),
+        "-MinBuffers", str(MIN_BUFFERS),
+        "-MaxBuffers", str(MAX_BUFFERS),
         "-f", str(output_etl),
     ]
 
@@ -80,8 +91,16 @@ def analyze_trace(*, xperf: Path, etl: Path, out_dir: Path) -> Path:
         build_analyze_command(xperf=xperf, etl=etl, out_csv=csv),
         capture_output=True, text=True, check=False, encoding="utf-8", errors="replace",
     )
+    output = result.stderr or result.stdout
     if result.returncode != 0:
-        raise RuntimeError(f"xperf analyze failed: {result.stderr or result.stdout}")
+        if "Events were lost" in output and csv.exists() and csv.stat().st_size > 0:
+            log.warning(
+                "xperf reported dropped events during capture; analysis may "
+                "be less precise, but continuing with the produced CSV: %s",
+                output.strip(),
+            )
+        else:
+            raise RuntimeError(f"xperf analyze failed: {output}")
     if not csv.exists():
         raise RuntimeError(f"xperf produced no CSV at {csv}")
     return csv
